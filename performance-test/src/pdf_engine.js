@@ -28,7 +28,7 @@ const templateFilePath = __ENV.TEMPLATE_FILE_PATH ||
 
 const templateFile = open(templateFilePath, 'b');
 
-const cartItemCount = (__ENV.CART_ITEM_COUNT ?? '1').trim();
+const cartItemCount = (typeof __ENV.CART_ITEM_COUNT === 'undefined' ? '1' : __ENV.CART_ITEM_COUNT).trim();
 if (!/^[1-5]$/.test(cartItemCount)) {
   throw new Error('CART_ITEM_COUNT must be an integer from 1 to 5');
 }
