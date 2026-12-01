@@ -191,6 +191,7 @@ When bumping the pin, update **both** values (and `README.md` if you mention a s
 | `PDF_ENGINE_HTTP_RETRY_BACKOFF_MS` | `200` | Fixed wait before each allowed retry, in milliseconds. `0` removes the fixed wait. |
 | `PDF_ENGINE_HTTP_RETRY_JITTER_MS` | `200` | Maximum random delay added to the backoff, in milliseconds, inclusive. `0` disables jitter. |
 | `PDF_ENGINE_HTTP_REQUEST_TIMEOUT_MS` | `20000` | Total HTTP exchange budget, in milliseconds, including pool wait, connection establishment, upload, retries/backoff and full response-body reads. Positive integer. Excludes PDF/A conversion; cancellation is cooperative. |
+| `PDF_ENGINE_HTTP_PERF_LOG` | `false` | Set to `true` for UAT to emit `PDF_ENGINE_JAVA_HTTP_POOL` custom events for PDF connection lease attempts and send their request ID to Node. |
 
 HTTP client configuration:
 
@@ -352,6 +353,10 @@ cd performance-test
 ```
 
 Per-phase timings emitted by the Node sidecar (`PERF_LOG=true`) are available in Application Insights as custom events named `PDF_ENGINE_NODE` with `properties.type = "PDF_ENGINE_NODE_PERF"`.
+
+With `PDF_ENGINE_HTTP_PERF_LOG=true`, `PDF_ENGINE_JAVA` events with `customDimensions.title == "PDF_ENGINE_JAVA_HTTP_POOL"` record `pool_wait_ms` for each lease attempt and `connection_held_ms` when a connection is released (including after a failed exchange). `outcome=acquired` describes the lease, not HTTP success. Route counts are snapshots before the wait and at event emission, not periodic samples; the first snapshot is carried in the event emitted at release or lease failure. Use `cloud_RoleInstance` and `route` to separate pools, and `reqId` to correlate with Node.
+
+The Node `handler_to_send` phase runs from handler entry through `res.send` for successful PDF responses. It excludes multipart parsing, cleanup, and network transfer completion. It includes the generation phases, so do not sum it with them.
 
 ---
 

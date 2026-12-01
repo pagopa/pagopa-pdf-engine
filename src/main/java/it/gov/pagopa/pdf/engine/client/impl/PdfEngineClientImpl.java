@@ -5,6 +5,7 @@ import it.gov.pagopa.pdf.engine.model.AppErrorCodeEnum;
 import it.gov.pagopa.pdf.engine.model.PdfEngineErrorResponse;
 import it.gov.pagopa.pdf.engine.model.PdfEngineRequest;
 import it.gov.pagopa.pdf.engine.model.PdfEngineResponse;
+import it.gov.pagopa.pdf.engine.util.AppInsightTelemetryClient;
 import it.gov.pagopa.pdf.engine.util.ObjectMapperUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.http.Header;
@@ -37,6 +38,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -55,11 +57,13 @@ public class PdfEngineClientImpl implements PdfEngineClient, AutoCloseable {
 
 	private static final String DATA_KEY = "data";
 	private static final String HTTP_DEADLINE_ATTRIBUTE = PdfEngineClientImpl.class.getName() + ".deadline";
+	private static final String REQUEST_ID_HEADER = "x-request-id";
 
 	private final Header subKeyHeader = new BasicHeader("Ocp-Apim-Subscription-Key",
 			System.getenv().getOrDefault("PDF_ENGINE_NODE_SUBKEY", "NO_SUB_KEY"));
 
 	private final CloseableHttpClient httpClient;
+	private final MeasuredConnectionPool measuredPool;
 	private final ScheduledThreadPoolExecutor deadlineExecutor;
 
 	// Maximum number of pooled HTTP connections across all routes.
@@ -90,10 +94,15 @@ public class PdfEngineClientImpl implements PdfEngineClient, AutoCloseable {
 	private final int requestTimeoutMs = readPositiveIntEnv("PDF_ENGINE_HTTP_REQUEST_TIMEOUT_MS", 20_000);
 
 	private PdfEngineClientImpl() {
-		this(HttpClientBuilder.create().disableCookieManagement());
+		this(HttpClientBuilder.create().disableCookieManagement(),
+				"true".equalsIgnoreCase(System.getenv("PDF_ENGINE_HTTP_PERF_LOG")));
 	}
 
 	public PdfEngineClientImpl(HttpClientBuilder clientBuilder) {
+		this(clientBuilder, false);
+	}
+
+	private PdfEngineClientImpl(HttpClientBuilder clientBuilder, boolean perfLog) {
 		if (maxConnectionsPerRoute > maxConnectionsTotal) {
 			throw new IllegalArgumentException(
 					"PDF_ENGINE_HTTP_MAX_PER_ROUTE must not exceed " + "PDF_ENGINE_HTTP_MAX_TOTAL");
@@ -111,6 +120,17 @@ public class PdfEngineClientImpl implements PdfEngineClient, AutoCloseable {
 		clientBuilder.setDefaultSocketConfig(socketConfig);
 
 		clientBuilder.setConnectionTimeToLive(connectionTtlMs, TimeUnit.MILLISECONDS);
+
+		if (perfLog) {
+			AppInsightTelemetryClient telemetry = new AppInsightTelemetryClient();
+			measuredPool = new MeasuredConnectionPool(connectionTtlMs, telemetry::trackHttpPoolEvent);
+			measuredPool.setMaxTotal(maxConnectionsTotal);
+			measuredPool.setDefaultMaxPerRoute(maxConnectionsPerRoute);
+			measuredPool.setDefaultSocketConfig(socketConfig);
+			clientBuilder.setConnectionManager(measuredPool);
+		} else {
+			measuredPool = null;
+		}
 
 		clientBuilder.disableCookieManagement();
 		clientBuilder.setRetryHandler(createRetryHandler());
@@ -234,6 +254,12 @@ public class PdfEngineClientImpl implements PdfEngineClient, AutoCloseable {
 			Path workingDirPath) {
 		PdfEngineResponse pdfEngineResponse = new PdfEngineResponse();
 
+		if (measuredPool != null) {
+			String requestId = UUID.randomUUID().toString();
+			request.setHeader(REQUEST_ID_HEADER, requestId);
+			measuredPool.startRequest(requestId);
+		}
+
 		// This method owns the deadline and closes it on every exit path.
 		try (HttpRequestDeadline deadline = new HttpRequestDeadline(deadlineExecutor, request::abort,
 				requestTimeoutMs)) {
@@ -254,6 +280,10 @@ public class PdfEngineClientImpl implements PdfEngineClient, AutoCloseable {
 				pdfEngineResponse.setTempDirectoryPath(null);
 			}
 			handleExceptionErrorMessage(pdfEngineResponse, e);
+		} finally {
+			if (measuredPool != null) {
+				measuredPool.endRequest();
+			}
 		}
 
 		return pdfEngineResponse;

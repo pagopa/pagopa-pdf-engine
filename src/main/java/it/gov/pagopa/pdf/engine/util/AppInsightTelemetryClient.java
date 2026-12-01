@@ -14,6 +14,9 @@ public class AppInsightTelemetryClient {
         this.telemetryClient = new TelemetryClient();
     }
 
+    public void trackHttpPoolEvent(Map<String, String> properties, Map<String, Double> measurements) {
+        this.telemetryClient.trackEvent("PDF_ENGINE_JAVA", properties, measurements);
+    }
 
     public void createCustomEvent(String title, String details) {
         Map<String, String> props =
