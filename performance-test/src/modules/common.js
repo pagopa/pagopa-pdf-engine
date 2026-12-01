@@ -5,8 +5,8 @@ function randomString(length, charset) {
     return res;
 }
 
-export function retrieveInputData() {
-    return JSON.stringify({
+export function retrieveInputData(cartItemCount = 1) {
+    const data = {
 		"transaction": {
 			"id": randomString(36, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234567890123456789"),
 			"timestamp": "2020-07-10 15:00:00.000",
@@ -55,5 +55,44 @@ export function retrieveInputData() {
 		},
 		"noticeCode": "noticeCodeTest",
 		"amount": 100
-	});
+	};
+
+	if (cartItemCount > 1) {
+		const first = data.cart.items[0];
+		const additionalItems = [
+			{
+				...first,
+				refNumber: { type: "IUV", value: "12345678901234567" },
+				payee: { name: "Ente creditore B (test)", taxCode: "80000000002" },
+				subject: "Canone (test)",
+				amount: 100.00
+			},
+			{
+				...first,
+				refNumber: { type: "codiceAvviso", value: "123456789012345679" },
+				payee: { name: "Ente creditore C (test)", taxCode: "80000000003" },
+				subject: "Diritti di segreteria (test)",
+				amount: 50.00
+			},
+			{
+				...first,
+				refNumber: { type: "IUV", value: "12345678901234568" },
+				payee: { name: "Ente creditore D (test)", taxCode: "80000000004" },
+				subject: "Servizi scolastici (test)",
+				amount: 25.00
+			},
+			{
+				...first,
+				refNumber: { type: "codiceAvviso", value: "123456789012345680" },
+				payee: { name: "Ente creditore E (test)", taxCode: "80000000005" },
+				subject: "Servizi comunali (test)",
+				amount: 75.00
+			}
+		];
+		data.cart.items.push(...additionalItems.slice(0, cartItemCount - 1));
+		data.cart.amountPartial = data.cart.items.reduce((total, item) => total + item.amount, 0);
+		data.transaction.amount = data.cart.amountPartial + data.transaction.psp.fee.amount;
+	}
+
+	return JSON.stringify(data);
 }

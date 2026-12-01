@@ -28,6 +28,14 @@ const templateFilePath = __ENV.TEMPLATE_FILE_PATH ||
 
 const templateFile = open(templateFilePath, 'b');
 
+const cartItemCount = (__ENV.CART_ITEM_COUNT ?? '1').trim();
+if (!/^[1-5]$/.test(cartItemCount)) {
+  throw new Error('CART_ITEM_COUNT must be an integer from 1 to 5');
+}
+if (cartItemCount !== '1' && __ENV.DATA_FILE_PATH) {
+  throw new Error('CART_ITEM_COUNT greater than 1 cannot be combined with DATA_FILE_PATH');
+}
+
 // Read and validate a fixed JSON input once during initialization, when configured.
 const fixedInputData = __ENV.DATA_FILE_PATH
   ? JSON.stringify(JSON.parse(open(__ENV.DATA_FILE_PATH)))
@@ -39,7 +47,7 @@ export function setup() {
 
 export default function (data) {
   // 3. VU code
-  const inputData = fixedInputData !== null ? fixedInputData : retrieveInputData();
+  const inputData = fixedInputData !== null ? fixedInputData : retrieveInputData(Number(cartItemCount));
   let response = generatePDF(pdfEngineUri, subKey, templateFile, inputData, generateZipped);
 
   console.log("Generate PDF call, Status " + response.status);
