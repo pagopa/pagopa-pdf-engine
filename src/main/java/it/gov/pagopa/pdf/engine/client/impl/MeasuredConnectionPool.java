@@ -60,8 +60,14 @@ final class MeasuredConnectionPool extends PoolingHttpClientConnectionManager {
 					return connection;
 				} catch (ConnectionPoolTimeoutException | InterruptedException | ExecutionException e) {
 					long elapsed = System.nanoTime() - start;
-					String outcome = e instanceof ConnectionPoolTimeoutException ? "pool_timeout"
-							: e instanceof InterruptedException ? "interrupted" : "lease_error";
+					String outcome;
+					if (e instanceof ConnectionPoolTimeoutException) {
+						outcome = "pool_timeout";
+					} else if (e instanceof InterruptedException) {
+						outcome = "interrupted";
+					} else {
+						outcome = "lease_error";
+					}
 					emit(id, route, before, outcome, elapsed, null);
 					throw e;
 				}
