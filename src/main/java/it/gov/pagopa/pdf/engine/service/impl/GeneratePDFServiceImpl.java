@@ -20,6 +20,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -58,7 +59,7 @@ public class GeneratePDFServiceImpl implements GeneratePDFService {
 			pdfEngineRequest.setTemplate(generatePDFInput.getTemplateZip());
 			pdfEngineRequest.setRouteToStaging(generatePDFInput.isRouteToStaging());
 
-			logger.info("generatePDF - PdfEngineClient called at {}", LocalDateTime.now());
+			logger.info("generatePDF - PdfEngineClient called at {}", LocalDateTime.now(ZoneId.systemDefault()));
 			PdfEngineResponse response = pdfEngineClient.generatePDF(pdfEngineRequest);
 			if (response.getStatusCode() != 200 || response.getTempPdfPath() == null) {
 				throw new GeneratePDFException(resolveErrorCode(response.getErrorCode()), response.getErrorMessage());
@@ -68,7 +69,7 @@ public class GeneratePDFServiceImpl implements GeneratePDFService {
 			String pdfA2aPath = pdfTempFile.getParent() + "/ToPdfA2A.pdf";
 
 			convertToPdfA2A(originalPdfPath, pdfA2aPath);
-			logger.info("generatePDF - Completed PDF/A-2a conversion at {}", LocalDateTime.now());
+			logger.info("generatePDF - Completed PDF/A-2a conversion at {}", LocalDateTime.now(ZoneId.systemDefault()));
 
 			if (generatePDFInput.isGenerateZipped()) {
 				return zipPDFDocument(new File(pdfA2aPath), workingDirPath);
