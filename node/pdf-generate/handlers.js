@@ -69,7 +69,7 @@ const generatePdf = async function (req, res, next) {
         || crypto.randomBytes(6).toString('hex');
     const safeReqId = String(reqId).replace(/[\r\n]/g, '_');
     const perf = createPerfTracker(reqId);
-    const endHandlerToSend = perf.start('handler_to_send');
+    const endHandlerToSend = PERF_LOG ? perf.start('handler_to_send') : null;
 
     trackCustomEvent({
         name: "PDF_ENGINE_NODE",
@@ -261,7 +261,7 @@ const generatePdf = async function (req, res, next) {
         res.setHeader('content-type', 'application/pdf');
         const endSend = perf.start('res_send');
         res.send(content);
-        endHandlerToSend();
+        endHandlerToSend?.();
         endSend();
 
     } catch (err) {
