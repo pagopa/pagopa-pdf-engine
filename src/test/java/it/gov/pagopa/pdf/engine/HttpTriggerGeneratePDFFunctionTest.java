@@ -1,7 +1,6 @@
 
 package it.gov.pagopa.pdf.engine;
 
-import com.microsoft.applicationinsights.TelemetryClient;
 import com.microsoft.azure.functions.ExecutionContext;
 import com.microsoft.azure.functions.HttpRequestMessage;
 import com.microsoft.azure.functions.HttpResponseMessage;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
@@ -66,7 +64,6 @@ class HttpTriggerGeneratePDFFunctionTest {
 	private GeneratePDFService generatePDFServiceMock;
 	private ParseRequestBodyService parseRequestBodyServiceMock;
 	private ExecutionContext executionContextMock;
-	private TelemetryClient telemetryClientMock;
 
 	@BeforeEach
 	void setUp() throws IOException {
@@ -79,7 +76,6 @@ class HttpTriggerGeneratePDFFunctionTest {
 		generatePDFServiceMock = mock(GeneratePDFService.class);
 		parseRequestBodyServiceMock = mock(ParseRequestBodyService.class);
 		executionContextMock = mock(ExecutionContext.class);
-		telemetryClientMock = mock(TelemetryClient.class);
 
 		function = spy(new HttpTriggerGeneratePDFFunction(generatePDFServiceMock, parseRequestBodyServiceMock));
 	}
@@ -352,7 +348,7 @@ class HttpTriggerGeneratePDFFunctionTest {
 		doReturn(Logger.getGlobal()).when(executionContextMock).getLogger();
 		doReturn(Optional.of(new byte[2])).when(request).getBody();
 		stubParsedInput(generatePDFInput);
-		Mockito.doThrow(new CompileTemplateException(AppErrorCodeEnum.PDFE_901, "")).when(generatePDFServiceMock)
+		doThrow(new CompileTemplateException(AppErrorCodeEnum.PDFE_901, "")).when(generatePDFServiceMock)
 				.generatePDF(any(), any(), any());
 		createHttpMessageBuilderSub(request);
 

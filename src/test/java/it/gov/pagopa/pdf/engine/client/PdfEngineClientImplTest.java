@@ -743,7 +743,8 @@ class PdfEngineClientImplTest {
 		validHttpEnvironment().set("PDF_ENGINE_HTTP_MAX_RETRIES", "1").set("PDF_ENGINE_HTTP_RETRY_BACKOFF_MS", "2000")
 				.set("PDF_ENGINE_HTTP_RETRY_JITTER_MS", "0").execute(() -> {
 					HttpClientBuilder builder = mock(HttpClientBuilder.class);
-					when(builder.build()).thenReturn(mock(CloseableHttpClient.class));
+					CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+					when(builder.build()).thenReturn(httpClient);
 
 					try (PdfEngineClientImpl client = new PdfEngineClientImpl(builder)) {
 						ArgumentCaptor<HttpRequestRetryHandler> captor = ArgumentCaptor
