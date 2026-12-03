@@ -132,7 +132,7 @@ class HttpRequestDeadlineTest {
 		final HttpRequestDeadline deadline;
 
 		Fixture() {
-			this(clock -> clock::get);
+			this(nanoClock -> nanoClock::get);
 		}
 
 		Fixture(Function<AtomicLong, LongSupplier> clockSource) {
