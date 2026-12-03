@@ -6,7 +6,8 @@ import java.util.Map;
 
 public class AppInsightTelemetryClient {
 
-    private final String connectionString = System.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING");
+    private static final String EVENT_NAME = "PDF_ENGINE_JAVA";
+    private static final String TITLE_PROPERTY = "title";
 
     private final TelemetryClient telemetryClient;
 
@@ -15,7 +16,7 @@ public class AppInsightTelemetryClient {
     }
 
     public void trackHttpPoolEvent(Map<String, String> properties, Map<String, Double> measurements) {
-        this.telemetryClient.trackEvent("PDF_ENGINE_JAVA", properties, measurements);
+        this.telemetryClient.trackEvent(EVENT_NAME, properties, measurements);
     }
 
     public void createCustomEvent(String title, String details) {
@@ -23,11 +24,11 @@ public class AppInsightTelemetryClient {
                 Map.of(
                         "type",
                         "PDF_ENGINE_JAVA_LOG",
-                        "title",
+                        TITLE_PROPERTY,
                         title,
                         "details",
                         details);
-        this.telemetryClient.trackEvent("PDF_ENGINE_JAVA", props, null);
+        this.telemetryClient.trackEvent(EVENT_NAME, props, null);
     }
 
     public void createCustomEventError(String title, Exception e) {
@@ -36,13 +37,13 @@ public class AppInsightTelemetryClient {
                 Map.of(
                         "type",
                         "PDF_ENGINE_JAVA_ERROR",
-                        "title",
+                        TITLE_PROPERTY,
                         title,
                         "details",
                         message,
                         "cause",
                         e.getCause() != null ? e.getCause().getMessage() : message);
-        this.telemetryClient.trackEvent("PDF_ENGINE_JAVA", props, null);
+        this.telemetryClient.trackEvent(EVENT_NAME, props, null);
     }
 
     public void createCustomEventError(String title) {
@@ -50,9 +51,9 @@ public class AppInsightTelemetryClient {
                 Map.of(
                         "type",
                         "PDF_ENGINE_JAVA_ERROR  ",
-                        "title",
+                        TITLE_PROPERTY,
                         title);
-        this.telemetryClient.trackEvent("PDF_ENGINE_JAVA", props, null);
+        this.telemetryClient.trackEvent(EVENT_NAME, props, null);
     }
 
 
