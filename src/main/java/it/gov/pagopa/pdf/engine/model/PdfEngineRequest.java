@@ -22,6 +22,5 @@ public class PdfEngineRequest {
 
   ZipFile template;
 
-  boolean routeToStaging;
 
 }
