@@ -1,3 +1,5 @@
-module.exports = function lowercase(str) {
-  return str.toLowerCase();
+var lowercase = function (str) {
+    return str.toLowerCase();
 };
+
+module.exports = lowercase;
