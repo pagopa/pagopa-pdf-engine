@@ -69,6 +69,7 @@ const generatePdf = async function (req, res, next) {
         || crypto.randomBytes(6).toString('hex');
     const safeReqId = String(reqId).replace(/[\r\n]/g, '_');
     const perf = createPerfTracker(reqId);
+    const endHandlerToSend = PERF_LOG ? perf.start('handler_to_send') : null;
 
     trackCustomEvent({
         name: "PDF_ENGINE_NODE",
@@ -258,9 +259,13 @@ const generatePdf = async function (req, res, next) {
         let content = readFileSync(path.join(workingDir, "pagopa-receipt.pdf"));
         pdfBytes = content.length;
         res.setHeader('content-type', 'application/pdf');
-        const endSend = perf.start('res_send');
+        const endSend = PERF_LOG ? perf.start('res_send') : null;
         res.send(content);
-        endSend();
+        if (PERF_LOG) {
+            const sentAt = nowNs();
+            endHandlerToSend(sentAt);
+            endSend(sentAt);
+        }
 
     } catch (err) {
         trackCustomEvent({

@@ -32,6 +32,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
 
 import static com.microsoft.azure.functions.HttpStatus.BAD_REQUEST;
@@ -76,7 +78,7 @@ public class HttpTriggerGeneratePDFFunction {
 
 		AppInsightTelemetryClient appInsightTelemetryClient = new AppInsightTelemetryClient();
 
-		logger.info("Generate PDF function called at {}", LocalDateTime.now());
+		logger.info("Generate PDF function called at {}", LocalDateTime.now(ZoneId.systemDefault()));
 
 		Optional<byte[]> optionalRequestBody = request.getBody();
 		if (optionalRequestBody.isEmpty()) {
@@ -129,6 +131,8 @@ public class HttpTriggerGeneratePDFFunction {
 					.body(buildResponseBody(status, e.getErrorCode(), INVALID_REQUEST_MESSAGE)).build();
 		}
 
+		generatePDFInput.setRouteToStaging(requestsStaging(request.getHeaders()));
+
 		if (generatePDFInput.getTemplateZip() == null) {
 			appInsightTelemetryClient.createCustomEventError("Invalid request, template HTML not provided");
 
@@ -179,6 +183,18 @@ public class HttpTriggerGeneratePDFFunction {
 		}
 	}
 
+    private static boolean requestsStaging(Map<String, String> headers) {
+        return headers.entrySet().stream()
+                .filter(header -> "Cookie".equalsIgnoreCase(header.getKey()))
+                .filter(header -> header.getValue() != null)
+                .flatMap(header -> Arrays.stream(header.getValue().split(";")))
+                .anyMatch(cookie -> {
+                    String[] parts = cookie.split("=", 2);
+                    return parts.length == 2 && "x-ms-routing-name".equals(parts[0].trim())
+                            && "staging".equals(parts[1].trim());
+                });
+    }
+
     private static HttpStatus getHttpStatus(PDFEngineException e) {
         HttpStatus status;
         if (e.getErrorCode().equals(AppErrorCodeEnum.PDFE_703) || e.getErrorCode().equals(AppErrorCodeEnum.PDFE_704) || e.getErrorCode().equals(AppErrorCodeEnum.PDFE_705)) {
@@ -215,7 +231,9 @@ public class HttpTriggerGeneratePDFFunction {
         if (!workingDirectory.exists()) {
             try {
                 Files.createDirectory(workingDirectory.toPath());
-            } catch (FileAlreadyExistsException e) {}
+            } catch (FileAlreadyExistsException e) {
+                // Another request may have created the base directory after the existence check.
+            }
         }
         return workingDirectory;
     }

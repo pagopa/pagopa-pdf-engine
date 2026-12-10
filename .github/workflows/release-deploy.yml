@@ -21,6 +21,14 @@ on:
         options:
           - weu-shared
           - itn-printit
+      promotion_mode:
+        required: true
+        type: choice
+        description: Promotion after approval (UAT/PROD)
+        default: swap
+        options:
+          - swap
+          - deploy-primary # Deploy the approved image directly to primary, without swapping slots
       semver:
         required: true
         type: choice
@@ -39,11 +47,7 @@ on:
         default: false
 
 permissions:
-  packages: write
-  contents: write
-  issues: write
-  id-token: write
-  actions: read
+  contents: read
 
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
@@ -81,6 +85,8 @@ jobs:
     name: Create a New Release
     runs-on: ubuntu-latest
     needs: [ setup ]
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.release.outputs.version }}
     steps:
@@ -131,6 +137,7 @@ jobs:
             {
                 "ENV": "${{inputs.environment}}",
                 "SEMVER": "${{inputs.semver}}",
+                "PROMOTION_MODE": "${{ inputs.promotion_mode }}",
                 "DOCKERFILE": "node/Dockerfile",
                 "BUILD_CONTEXT": "./node",
                 "IMAGE_NAME": "pagopapdfengine",
@@ -165,6 +172,7 @@ jobs:
             {
                 "ENV": "${{inputs.environment}}",
                 "SEMVER": "${{inputs.semver}}",
+                "PROMOTION_MODE": "${{ inputs.promotion_mode }}",
                 "DOCKERFILE": "Dockerfile",
                 "BUILD_CONTEXT": ".",
                 "IMAGE_NAME": "pagopapdfenginejava",
