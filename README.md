@@ -359,7 +359,7 @@ Leave `PERF_LOG` and `PDF_ENGINE_HTTP_PERF_LOG` unset or set them to `false` to 
 
 With `PDF_ENGINE_HTTP_PERF_LOG=true`, `PDF_ENGINE_JAVA` events with `customDimensions.title == "PDF_ENGINE_JAVA_HTTP_POOL"` record `pool_wait_ms` for each lease attempt and `connection_held_ms` when a connection is released (including after a failed exchange). `outcome=acquired` describes the lease, not HTTP success. Route counts are snapshots before the wait and at event emission, not periodic samples; the first snapshot is carried in the event emitted at release or lease failure. Use `cloud_RoleInstance` and `route` to separate pools, and `reqId` to correlate with Node.
 
-The Node `handler_to_send` phase runs from handler entry through `res.send` for successful PDF responses. It excludes multipart parsing, cleanup, and network transfer completion. It includes the generation phases, so do not sum it with them.
+The Node `handler_to_send` phase runs from handler entry through `res.send` for successful PDF responses. It excludes multipart parsing, cleanup, and network transfer completion. It includes the generation phases, so do not sum it with them. `handler_to_send` and `res_send` share the timestamp captured when `res.send` returns, before either phase event is emitted.
 
 ---
 

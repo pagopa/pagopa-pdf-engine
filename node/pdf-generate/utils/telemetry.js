@@ -111,10 +111,10 @@ function createPerfTracker(reqId) {
                 recordPhase(name, nsToMs(nowNs() - s));
             }
         },
-        // Manual span (when measure() doesn't fit, e.g. interleaved code).
+        // Manual spans can share a stop timestamp captured before any event is emitted.
         start(name) {
             const s = nowNs();
-            return () => recordPhase(name, nsToMs(nowNs() - s));
+            return (end = nowNs()) => recordPhase(name, nsToMs(end - s));
         },
         flush(extra) {
             const total = nsToMs(nowNs() - startTotal);
@@ -147,4 +147,3 @@ module.exports = {
     nowNs,
     nsToMs
 };
-

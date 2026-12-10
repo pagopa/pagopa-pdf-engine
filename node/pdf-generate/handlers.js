@@ -259,10 +259,13 @@ const generatePdf = async function (req, res, next) {
         let content = readFileSync(path.join(workingDir, "pagopa-receipt.pdf"));
         pdfBytes = content.length;
         res.setHeader('content-type', 'application/pdf');
-        const endSend = perf.start('res_send');
+        const endSend = PERF_LOG ? perf.start('res_send') : null;
         res.send(content);
-        endHandlerToSend?.();
-        endSend();
+        if (PERF_LOG) {
+            const sentAt = nowNs();
+            endHandlerToSend(sentAt);
+            endSend(sentAt);
+        }
 
     } catch (err) {
         trackCustomEvent({
