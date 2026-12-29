@@ -5,7 +5,7 @@
 
     <groupId>it.gov.pagopa</groupId>
     <artifactId>pdf-engine</artifactId>
-    <version>2.11.5-fix/escape-payment-subject</version>
+    <version>2.11.6-fix-escape-payment-subject</version>
     <packaging>jar</packaging>
 
     <name>pagopa-pdf-engine</name>
