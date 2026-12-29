@@ -3,6 +3,7 @@ package it.gov.pagopa.pdf.engine.client.impl;
 import org.junit.jupiter.api.Test;
 
 import java.net.SocketTimeoutException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -10,6 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -78,7 +81,15 @@ class HttpRequestDeadlineTest {
 
 	@Test
 	void expirationWakesBackoffWaitWithoutInterruptingCaller() throws Exception {
-		Fixture fixture = new Fixture();
+		CountDownLatch readyToWait = new CountDownLatch(1);
+		AtomicInteger clockReads = new AtomicInteger();
+		Fixture fixture = new Fixture(clock -> () -> {
+			// Start, backoff start, expiry check, then the wait calculation under the monitor.
+			if (clockReads.incrementAndGet() == 4) {
+				readyToWait.countDown();
+			}
+			return clock.get();
+		});
 		AtomicReference<Boolean> result = new AtomicReference<>();
 		AtomicReference<Throwable> failure = new AtomicReference<>();
 		AtomicBoolean interrupted = new AtomicBoolean();
@@ -96,14 +107,9 @@ class HttpRequestDeadlineTest {
 		try (HttpRequestDeadline deadline = fixture.deadline) {
 			worker.start();
 
-			long waitLimit = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
-			while (worker.isAlive() && worker.getState() != Thread.State.TIMED_WAITING
-					&& System.nanoTime() < waitLimit) {
-				Thread.sleep(1);
-			}
-			assertEquals(Thread.State.TIMED_WAITING, worker.getState());
+			assertTrue(readyToWait.await(1, TimeUnit.SECONDS));
 
-			fixture.clock.set(TimeUnit.MILLISECONDS.toNanos(101));
+			// Keep the clock fixed so only the scheduled callback can end the wait.
 			fixture.timer.get().run();
 			worker.join(1000);
 
@@ -126,13 +132,17 @@ class HttpRequestDeadlineTest {
 		final HttpRequestDeadline deadline;
 
 		Fixture() {
+			this(nanoClock -> nanoClock::get);
+		}
+
+		Fixture(Function<AtomicLong, LongSupplier> clockSource) {
 			ScheduledExecutorService executor = mock(ScheduledExecutorService.class);
 			when(executor.schedule(any(Runnable.class), eq(100L), eq(TimeUnit.MILLISECONDS))).thenAnswer(invocation -> {
 				timer.set(invocation.getArgument(0));
 				return task;
 			});
 
-			deadline = new HttpRequestDeadline(executor, aborts::incrementAndGet, 100, clock::get);
+			deadline = new HttpRequestDeadline(executor, aborts::incrementAndGet, 100, clockSource.apply(clock));
 		}
 	}
 }

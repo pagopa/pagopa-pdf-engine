@@ -14,12 +14,23 @@ parameters:
     displayName: "Test type"
     type: string
     values:
+      - "smoke"
       - "constant"
       - "constant_minor"
       - "load"
       - "spike"
       - "stress"
     default: "constant"
+  - name: "CART_ITEM_COUNT"
+    displayName: "Receipt: number of payment items"
+    type: string
+    values:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+    default: "1"
   - name: "SCRIPT"
     displayName: "Script name"
     type: string
@@ -65,3 +76,4 @@ steps:
     displayName: Run k6 ${{ parameters.SCRIPT }} on ${{ parameters.ENVIRONMENT }}
     env:
       SUBSCRIPTION_KEY: ${{ variables.subscriptionKey }}
+      CART_ITEM_COUNT: ${{ parameters.CART_ITEM_COUNT }}

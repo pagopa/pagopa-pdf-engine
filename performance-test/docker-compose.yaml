@@ -9,6 +9,7 @@ services:
       - SUBSCRIPTION_KEY=${sub_key}
       - GENERATE_ZIPPED=${generate_zipped}
       - TEMPLATE_FILE_NAME=${template_file_name}
+      - CART_ITEM_COUNT=${CART_ITEM_COUNT:-1}
       - VARS=${env}.environment.json
       - TEST_TYPE=/scripts/test-types/${type}.json
       - K6_OUT=influxdb=http://nginx:8086/${db_name}
@@ -24,4 +25,3 @@ services:
     ports:
       - "8086:8086"
       - "80:80"
-

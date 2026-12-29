@@ -78,7 +78,7 @@ public class HttpTriggerGeneratePDFFunction {
 
 		AppInsightTelemetryClient appInsightTelemetryClient = new AppInsightTelemetryClient();
 
-		logger.info("Generate PDF function called at {}", LocalDateTime.now());
+		logger.info("Generate PDF function called at {}", LocalDateTime.now(ZoneId.systemDefault()));
 
 		Optional<byte[]> optionalRequestBody = request.getBody();
 		if (optionalRequestBody.isEmpty()) {
@@ -231,7 +231,9 @@ public class HttpTriggerGeneratePDFFunction {
         if (!workingDirectory.exists()) {
             try {
                 Files.createDirectory(workingDirectory.toPath());
-            } catch (FileAlreadyExistsException e) {}
+            } catch (FileAlreadyExistsException e) {
+                // Another request may have created the base directory after the existence check.
+            }
         }
         return workingDirectory;
     }
